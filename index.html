@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رصيدي</title>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #f0f4f7;
+    margin: 0;
+    padding: 0;
+    direction: rtl;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    background: #37245D;
+    color: #fff;
+    width: 100%;
+    padding: 20px 0;
+    text-align: center;
+    font-size: 24px;
+    font-weight: bold;
+  }
+  #balance-container {
+    margin: 20px 0;
+    text-align: center;
+  }
+  #balance {
+    font-size: 40px;
+    font-weight: bold;
+    color: #00983A;
+  }
+  .input-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 90%;
+    max-width: 350px;
+    margin-bottom: 20px;
+  }
+  input[type="number"], input[type="text"] {
+    width: 100%;
+    padding: 12px;
+    font-size: 18px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    text-align: center;
+  }
+  .buttons {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+  }
+  button {
+    flex: 1;
+    padding: 12px;
+    font-size: 18px;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #fff;
+    font-weight: bold;
+  }
+  .add-btn { background: #00983A; }
+  .subtract-btn { background: #D32F2F; }
+
+  table {
+    width: 95%;
+    max-width: 500px;
+    border-collapse: collapse;
+    margin-bottom: 30px;
+    background: #fff;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+  }
+  th, td {
+    padding: 10px;
+    border-bottom: 1px solid #ddd;
+    text-align: center;
+  }
+  th {
+    background: #37245D;
+    color: #fff;
+  }
+  td.amount.plus { color: #00983A; font-weight: bold; }
+  td.amount.minus { color: #D32F2F; font-weight: bold; }
+  .delete-btn {
+    background: #555;
+    border: none;
+    color: #fff;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+
+  /* Responsive */
+  @media(max-width: 400px){
+    #balance { font-size: 32px; }
+    input[type="number"], input[type="text"] { font-size: 16px; padding: 10px; }
+    button { font-size: 16px; padding: 10px; }
+    th, td { font-size: 14px; padding: 8px; }
+  }
+</style>
+</head>
+<body>
+
+<header>رصيدي</header>
+
+<div id="balance-container">
+  الرصيد الحالي:
+  <div id="balance">0</div>
+</div>
+
+<div class="input-container">
+  <input type="number" id="amount" placeholder="أدخل المبلغ">
+  <input type="text" id="desc" placeholder="الوصف (تحويل / شراء)">
+  <div class="buttons">
+    <button class="add-btn" onclick="addAmount()">➕ إضافة</button>
+    <button class="subtract-btn" onclick="subtractAmount()">➖ خصم</button>
+  </div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>التاريخ</th>
+      <th>الوصف</th>
+      <th>المبلغ</th>
+      <th>الرصيد</th>
+      <th>حذف</th>
+    </tr>
+  </thead>
+  <tbody id="logTable"></tbody>
+</table>
+
+<script>
+let balance = localStorage.getItem("balance") ? parseFloat(localStorage.getItem("balance")) : 0;
+let logs = localStorage.getItem("logs") ? JSON.parse(localStorage.getItem("logs")) : [];
+
+document.getElementById("balance").innerText = balance;
+renderTable();
+
+function updateDisplay(){
+  document.getElementById("balance").innerText = balance;
+  localStorage.setItem("balance", balance);
+  localStorage.setItem("logs", JSON.stringify(logs));
+  renderTable();
+}
+
+function addAmount(){
+  let amount = parseFloat(document.getElementById("amount").value);
+  let desc = document.getElementById("desc").value || "بدون وصف";
+  if(!isNaN(amount)){
+    balance += amount;
+    logs.push({date:new Date().toLocaleString(), desc, amount:"+"+amount, type:"plus", balance});
+    updateDisplay();
+  }
+  clearInputs();
+}
+
+function subtractAmount(){
+  let amount = parseFloat(document.getElementById("amount").value);
+  let desc = document.getElementById("desc").value || "بدون وصف";
+  if(!isNaN(amount)){
+    balance -= amount;
+    logs.push({date:new Date().toLocaleString(), desc, amount:"-"+amount, type:"minus", balance});
+    updateDisplay();
+  }
+  clearInputs();
+}
+
+function deleteLog(index){
+  logs.splice(index,1);
+  // إعادة حساب الرصيد
+  balance = 0;
+  logs.forEach(log=>{
+    let val = parseFloat(log.amount.replace("+","").replace("-",""));
+    if(log.type==="plus") balance += val;
+    else balance -= val;
+    log.balance = balance;
+  });
+  updateDisplay();
+}
+
+function renderTable(){
+  let tbody = document.getElementById("logTable");
+  tbody.innerHTML="";
+  logs.forEach((log,index)=>{
+    let row = `<tr>
+      <td>${log.date}</td>
+      <td>${log.desc}</td>
+      <td class="amount ${log.type}">${log.amount}</td>
+      <td>${log.balance}</td>
+      <td><button class="delete-btn" onclick="deleteLog(${index})">✖</button></td>
+    </tr>`;
+    tbody.innerHTML += row;
+  });
+}
+
+function clearInputs(){
+  document.getElementById("amount").value="";
+  document.getElementById("desc").value="";
+}
+</script>
+
+</body>
+</html>
